@@ -1,4 +1,4 @@
-package com.zapflow.autoconfigure;
+package com.zapflow.api.autoconfigure;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
