@@ -1,4 +1,4 @@
-package com.zapflow.api.autoconfigure;
+package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 

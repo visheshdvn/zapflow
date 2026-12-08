@@ -1,4 +1,4 @@
-package com.zapflow.persistence;
+package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 

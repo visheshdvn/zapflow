@@ -2,7 +2,6 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
-import com.zapflow.persistence.ZapflowSchemaInitializer;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.AutoConfigurations;

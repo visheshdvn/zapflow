@@ -2,7 +2,7 @@ package com.zapflow.integration;
 
 import java.util.List;
 
-import com.zapflow.persistence.ZapflowSchemaInitializer;
+import com.zapflow.autoconfigure.ZapflowSchemaInitializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -45,6 +45,7 @@ class ZapflowSchemaInitializerIT {
         assertThat(columns).containsExactly(
                 "id",
                 "workflow_name",
+                "workflow_version",
                 "status",
                 "current_step",
                 "input_payload",
@@ -54,8 +55,10 @@ class ZapflowSchemaInitializerIT {
                 "locked_by",
                 "locked_until",
                 "fencing_token",
-                "attempt",
+                "attempt_count",
                 "next_retry_at",
+                "completed_at",
+                "locked_at",
                 "created_at",
                 "updated_at"
         );
