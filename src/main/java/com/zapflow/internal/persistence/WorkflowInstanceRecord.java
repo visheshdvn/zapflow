@@ -1,0 +1,31 @@
+package com.zapflow.internal.persistence;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import com.zapflow.api.WorkflowStatus;
+
+/**
+ * Immutable projection of a row in {@code workflow_instances}.
+ */
+public record WorkflowInstanceRecord(
+        UUID id,
+        String workflowName,
+        int workflowVersion,
+        WorkflowStatus status,
+        String currentStep,
+        String inputPayload,
+        String sharedContext,
+        String outputPayload,
+        String lastError,
+        String lockedBy,
+        Instant lockedUntil,
+        long fencingToken,
+        int attemptCount,
+        Instant nextRetryAt,
+        Instant completedAt,
+        Instant lockedAt,
+        Instant createdAt,
+        Instant updatedAt
+) {
+}

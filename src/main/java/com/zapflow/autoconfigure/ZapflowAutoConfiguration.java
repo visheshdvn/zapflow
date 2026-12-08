@@ -2,7 +2,7 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
-import com.zapflow.persistence.ZapflowSchemaInitializer;
+import com.zapflow.internal.persistence.WorkflowInstanceRepository;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -13,6 +13,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerA
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 @AutoConfiguration(after = {
         DataSourceAutoConfiguration.class,
@@ -35,5 +36,12 @@ public class ZapflowAutoConfiguration {
                 resourceLoader,
                 properties.getSchema().getLocation()
         );
+    }
+
+    @Bean
+    @ConditionalOnBean(JdbcClient.class)
+    @ConditionalOnMissingBean
+    public WorkflowInstanceRepository workflowInstanceRepository(JdbcClient jdbcClient) {
+        return new WorkflowInstanceRepository(jdbcClient);
     }
 }
