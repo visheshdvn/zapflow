@@ -34,7 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
 @SpringBootTest(classes = WorkflowInstanceRepositoryIT.TestApplication.class)
-class WorkflowInstanceRepositoryIT {
+class WorkflowInstanceRepositoryIT
+{
 
     @Container
     @ServiceConnection
@@ -70,7 +71,7 @@ class WorkflowInstanceRepositoryIT {
         UUID completedId = insertRow("order-wf", 1, "COMPLETED", "step-3",
                 null, "{}", null, null, 3L, 1, now.minusSeconds(60));
 
-        List<WorkflowInstanceRecord> claimed = repository.claimNext(
+        List<WorkflowInstanceRecord> claimed = repository.claimTasks(
                 "worker-a",
                 Duration.ofSeconds(30),
                 10,
@@ -104,7 +105,7 @@ class WorkflowInstanceRepositoryIT {
         assertThat(expiredClaimed.attemptCount()).isEqualTo(3);
 
         // Second poll finds nothing else eligible for order-wf
-        assertThat(repository.claimNext("worker-b", Duration.ofSeconds(30), 10, List.of("order-wf")))
+        assertThat(repository.claimTasks("worker-b", Duration.ofSeconds(30), 10, List.of("order-wf")))
                 .isEmpty();
 
         // Untouched ineligible rows keep their original state
@@ -121,11 +122,11 @@ class WorkflowInstanceRepositoryIT {
         insertRow("order-wf", 1, "PENDING", "step-1", null, "{}", null, null, 0L, 0, now.minusSeconds(5));
         insertRow("order-wf", 1, "RUNNING", "step-1", null, "{}", "w1", now.minusSeconds(10), 1L, 1, now.minusSeconds(20));
 
-        List<WorkflowInstanceRecord> firstBatch = repository.claimNext(
+        List<WorkflowInstanceRecord> firstBatch = repository.claimTasks(
                 "worker-a", Duration.ofSeconds(30), 2, List.of("order-wf"));
         assertThat(firstBatch).hasSize(2);
 
-        List<WorkflowInstanceRecord> secondBatch = repository.claimNext(
+        List<WorkflowInstanceRecord> secondBatch = repository.claimTasks(
                 "worker-b", Duration.ofSeconds(30), 2, List.of("order-wf"));
         assertThat(secondBatch).hasSize(1);
     }
@@ -163,7 +164,7 @@ class WorkflowInstanceRepositoryIT {
                 tasks.add(() -> {
                     ready.countDown();
                     go.await();
-                    return repository.claimNext(workerId, Duration.ofSeconds(30), 3, List.of("order-wf"));
+                    return repository.claimTasks(workerId, Duration.ofSeconds(30), 3, List.of("order-wf"));
                 });
             }
 
@@ -196,18 +197,18 @@ class WorkflowInstanceRepositoryIT {
             Instant lockedUntil,
             long fencingToken,
             int attemptCount,
-            Instant nextRetryAt) {
+            Instant scheduledAt) {
         UUID id = UUID.randomUUID();
         jdbcClient.sql("""
                 INSERT INTO workflow_instances (
                     id, workflow_name, workflow_version, status, current_step,
                     input_payload, shared_context, locked_by, locked_until,
-                    fencing_token, attempt_count, next_retry_at
+                    fencing_token, attempt_count, scheduled_at
                 )
                 VALUES (
                     :id, :workflowName, :workflowVersion, :status, :currentStep,
                     CAST(:inputPayload AS jsonb), CAST(:sharedContext AS jsonb), :lockedBy, :lockedUntil,
-                    :fencingToken, :attemptCount, :nextRetryAt
+                    :fencingToken, :attemptCount, :scheduledAt
                 )
                 """)
                 .param("id", id)
@@ -221,7 +222,7 @@ class WorkflowInstanceRepositoryIT {
                 .param("lockedUntil", toOffset(lockedUntil))
                 .param("fencingToken", fencingToken)
                 .param("attemptCount", attemptCount)
-                .param("nextRetryAt", toOffset(nextRetryAt))
+                .param("scheduledAt", toOffset(scheduledAt))
                 .update();
         return id;
     }

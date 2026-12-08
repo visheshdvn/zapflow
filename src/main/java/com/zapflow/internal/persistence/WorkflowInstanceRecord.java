@@ -19,12 +19,13 @@ public record WorkflowInstanceRecord(
         String outputPayload,
         String lastError,
         String lockedBy,
+        Instant lockedAt,
         Instant lockedUntil,
+        Instant lastHeartbeatAt,
         long fencingToken,
         int attemptCount,
-        Instant nextRetryAt,
+        Instant scheduledAt,
         Instant completedAt,
-        Instant lockedAt,
         Instant createdAt,
         Instant updatedAt
 ) {

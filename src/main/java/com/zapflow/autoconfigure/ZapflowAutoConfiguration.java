@@ -2,6 +2,8 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
+import com.zapflow.internal.interfaces.WorkflowClientRepository;
+import com.zapflow.internal.interfaces.WorkflowWorkerRepository;
 import com.zapflow.internal.persistence.WorkflowInstanceRepository;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -40,7 +42,7 @@ public class ZapflowAutoConfiguration {
 
     @Bean
     @ConditionalOnBean(JdbcClient.class)
-    @ConditionalOnMissingBean
+    @ConditionalOnMissingBean({WorkflowClientRepository.class, WorkflowWorkerRepository.class})
     public WorkflowInstanceRepository workflowInstanceRepository(JdbcClient jdbcClient) {
         return new WorkflowInstanceRepository(jdbcClient);
     }

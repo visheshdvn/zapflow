@@ -6,6 +6,7 @@ package com.zapflow.api;
 public enum WorkflowStatus {
     PENDING,
     RUNNING,
+    WAITING_ON_HUMAN,
     COMPLETED,
     FAILED,
     DEAD_LETTER,

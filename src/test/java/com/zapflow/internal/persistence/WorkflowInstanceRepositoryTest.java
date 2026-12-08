@@ -11,27 +11,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-class WorkflowInstanceRepositoryTest {
+class WorkflowInstanceRepositoryTest
+{
 
     private final JdbcClient jdbcClient = Mockito.mock(JdbcClient.class);
     private final WorkflowInstanceRepository repository = new WorkflowInstanceRepository(jdbcClient);
 
     @Test
     void returnsEmptyWithoutQueryingWhenWorkflowNamesIsEmptyOrNull() {
-        assertThat(repository.claimNext("worker-1", Duration.ofSeconds(30), 10, List.of())).isEmpty();
-        assertThat(repository.claimNext("worker-1", Duration.ofSeconds(30), 10, null)).isEmpty();
+        assertThat(repository.claimTasks("worker-1", Duration.ofSeconds(30), 10, List.of())).isEmpty();
+        assertThat(repository.claimTasks("worker-1", Duration.ofSeconds(30), 10, null)).isEmpty();
         verifyNoInteractions(jdbcClient);
     }
 
     @Test
     void validatesArguments() {
-        assertThatThrownBy(() -> repository.claimNext(" ", Duration.ofSeconds(30), 10, List.of("wf")))
+        assertThatThrownBy(() -> repository.claimTasks(" ", Duration.ofSeconds(30), 10, List.of("wf")))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> repository.claimNext("worker-1", Duration.ZERO, 10, List.of("wf")))
+        assertThatThrownBy(() -> repository.claimTasks("worker-1", Duration.ZERO, 10, List.of("wf")))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> repository.claimNext("worker-1", Duration.ofSeconds(-5), 10, List.of("wf")))
+        assertThatThrownBy(() -> repository.claimTasks("worker-1", Duration.ofSeconds(-5), 10, List.of("wf")))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> repository.claimNext("worker-1", Duration.ofSeconds(30), 0, List.of("wf")))
+        assertThatThrownBy(() -> repository.claimTasks("worker-1", Duration.ofSeconds(30), 0, List.of("wf")))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(jdbcClient);
     }

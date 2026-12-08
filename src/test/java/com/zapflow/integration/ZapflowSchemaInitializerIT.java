@@ -53,12 +53,13 @@ class ZapflowSchemaInitializerIT {
                 "output_payload",
                 "last_error",
                 "locked_by",
+                "locked_at",
                 "locked_until",
+                "last_heartbeat_at",
                 "fencing_token",
                 "attempt_count",
-                "next_retry_at",
+                "scheduled_at",
                 "completed_at",
-                "locked_at",
                 "created_at",
                 "updated_at"
         );
