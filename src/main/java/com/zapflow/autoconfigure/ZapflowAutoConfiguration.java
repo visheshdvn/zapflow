@@ -2,25 +2,30 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
+import com.zapflow.internal.execution.JsonPayloadCodec;
 import com.zapflow.internal.interfaces.WorkflowClientRepository;
 import com.zapflow.internal.interfaces.WorkflowWorkerRepository;
 import com.zapflow.internal.persistence.WorkflowInstanceRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.databind.json.JsonMapper;
 
 @AutoConfiguration(after = {
         DataSourceAutoConfiguration.class,
         DataSourceTransactionManagerAutoConfiguration.class,
-        JdbcClientAutoConfiguration.class
+        JdbcClientAutoConfiguration.class,
+        JacksonAutoConfiguration.class
 })
 @ConditionalOnBean(DataSource.class)
 @EnableConfigurationProperties(ZapflowProperties.class)
@@ -45,5 +50,13 @@ public class ZapflowAutoConfiguration {
     @ConditionalOnMissingBean({WorkflowClientRepository.class, WorkflowWorkerRepository.class})
     public WorkflowInstanceRepository workflowInstanceRepository(JdbcClient jdbcClient) {
         return new WorkflowInstanceRepository(jdbcClient);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public JsonPayloadCodec jsonPayloadCodec(ObjectProvider<JsonMapper> jsonMapperProvider) {
+        JsonMapper jsonMapper = jsonMapperProvider.getIfAvailable(
+                () -> JsonMapper.builder().findAndAddModules().build());
+        return new JsonPayloadCodec(jsonMapper);
     }
 }
