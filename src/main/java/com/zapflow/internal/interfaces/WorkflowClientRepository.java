@@ -18,7 +18,7 @@ public interface WorkflowClientRepository
 	 * Inserts a new workflow instance in PENDING state. Participates in any active
 	 * caller {@code @Transactional} boundary (Transactional Outbox).
 	 */
-	UUID insert(String workflowName, String entryStep, String initialInputJson);
+	UUID insert(String workflowName, String workflowVersion, String entryStep, String sharedContextJson);
 
 	/**
 	 * Looks up a workflow instance by ID.

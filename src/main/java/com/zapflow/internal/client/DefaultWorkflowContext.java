@@ -56,7 +56,7 @@ public final class DefaultWorkflowContext implements WorkflowContext {
 	}
 
 	@Override
-	public int workflowVersion() {
+	public String workflowVersion() {
 		return record.workflowVersion();
 	}
 

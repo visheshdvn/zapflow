@@ -2,7 +2,9 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
+import com.zapflow.api.WorkflowClient;
 import com.zapflow.internal.execution.JsonPayloadCodec;
+import com.zapflow.internal.interfaces.WorkflowClientRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -22,6 +24,7 @@ class ZapflowAutoConfigurationTest {
         contextRunner.run(context -> {
             assertThat(context).doesNotHaveBean(ZapflowSchemaInitializer.class);
             assertThat(context).doesNotHaveBean(JsonPayloadCodec.class);
+            assertThat(context).doesNotHaveBean(WorkflowClient.class);
         });
     }
 
@@ -36,6 +39,7 @@ class ZapflowAutoConfigurationTest {
                     assertThat(context).hasSingleBean(ZapflowProperties.class);
                     assertThat(context).doesNotHaveBean(ZapflowSchemaInitializer.class);
                     assertThat(context).hasSingleBean(JsonPayloadCodec.class);
+                    assertThat(context).doesNotHaveBean(WorkflowClient.class);
                 });
     }
 
@@ -65,6 +69,29 @@ class ZapflowAutoConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(JsonPayloadCodec.class);
                     assertThat(context.getBean(JsonPayloadCodec.class)).isSameAs(customCodec);
+                });
+    }
+
+    @Test
+    void registersWorkflowClientWhenRepositoryIsPresentAndBacksOffOnCustomBean() {
+        DataSource mockDataSource = Mockito.mock(DataSource.class);
+        WorkflowClientRepository mockRepo = Mockito.mock(WorkflowClientRepository.class);
+
+        contextRunner
+                .withBean(DataSource.class, () -> mockDataSource)
+                .withBean(WorkflowClientRepository.class, () -> mockRepo)
+                .withPropertyValues("zapflow.schema.initialize=false")
+                .run(context -> assertThat(context).hasSingleBean(WorkflowClient.class));
+
+        WorkflowClient customClient = Mockito.mock(WorkflowClient.class);
+        contextRunner
+                .withBean(DataSource.class, () -> mockDataSource)
+                .withBean(WorkflowClientRepository.class, () -> mockRepo)
+                .withBean(WorkflowClient.class, () -> customClient)
+                .withPropertyValues("zapflow.schema.initialize=false")
+                .run(context -> {
+                    assertThat(context).hasSingleBean(WorkflowClient.class);
+                    assertThat(context.getBean(WorkflowClient.class)).isSameAs(customClient);
                 });
     }
 }

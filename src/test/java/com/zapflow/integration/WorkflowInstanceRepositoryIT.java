@@ -56,19 +56,19 @@ class WorkflowInstanceRepositoryIT
     void claimsReadyPendingAndExpiredRunningAndSkipsIneligibleRows() {
         Instant now = Instant.now();
 
-        UUID readyPendingId = insertRow("order-wf", 1, "PENDING", "step-1",
+        UUID readyPendingId = insertRow("order-wf", "1.0.0", "PENDING", "step-1",
                 "{\"orderId\":1}", "{\"k\":\"v\"}", null, null, 0L, 0, now.minusSeconds(5));
-        UUID expiredRunningId = insertRow("order-wf", 1, "RUNNING", "step-2",
+        UUID expiredRunningId = insertRow("order-wf", "1.0.0", "RUNNING", "step-2",
                 "{\"orderId\":2}", "{}", "dead-worker", now.minusSeconds(10), 4L, 2, now.minusSeconds(60));
 
         // Ineligible rows
-        UUID futureRetryId = insertRow("order-wf", 1, "PENDING", "step-1",
+        UUID futureRetryId = insertRow("order-wf", "1.0.0", "PENDING", "step-1",
                 null, "{}", null, null, 1L, 1, now.plusSeconds(120));
-        UUID activeRunningId = insertRow("order-wf", 1, "RUNNING", "step-1",
+        UUID activeRunningId = insertRow("order-wf", "1.0.0", "RUNNING", "step-1",
                 null, "{}", "live-worker", now.plusSeconds(60), 2L, 1, now.minusSeconds(60));
-        UUID otherWorkflowId = insertRow("billing-wf", 1, "PENDING", "step-1",
+        UUID otherWorkflowId = insertRow("billing-wf", "1.0.0", "PENDING", "step-1",
                 null, "{}", null, null, 0L, 0, now.minusSeconds(5));
-        UUID completedId = insertRow("order-wf", 1, "COMPLETED", "step-3",
+        UUID completedId = insertRow("order-wf", "1.0.0", "COMPLETED", "step-3",
                 null, "{}", null, null, 3L, 1, now.minusSeconds(60));
 
         List<WorkflowInstanceRecord> claimed = repository.claimTasks(
@@ -118,9 +118,9 @@ class WorkflowInstanceRepositoryIT
     @Test
     void respectsBatchSizeAcrossPendingAndExpiredRunning() {
         Instant now = Instant.now();
-        insertRow("order-wf", 1, "PENDING", "step-1", null, "{}", null, null, 0L, 0, now.minusSeconds(10));
-        insertRow("order-wf", 1, "PENDING", "step-1", null, "{}", null, null, 0L, 0, now.minusSeconds(5));
-        insertRow("order-wf", 1, "RUNNING", "step-1", null, "{}", "w1", now.minusSeconds(10), 1L, 1, now.minusSeconds(20));
+        insertRow("order-wf", "1.0.0", "PENDING", "step-1", null, "{}", null, null, 0L, 0, now.minusSeconds(10));
+        insertRow("order-wf", "1.0.0", "PENDING", "step-1", null, "{}", null, null, 0L, 0, now.minusSeconds(5));
+        insertRow("order-wf", "1.0.0", "RUNNING", "step-1", null, "{}", "w1", now.minusSeconds(10), 1L, 1, now.minusSeconds(20));
 
         List<WorkflowInstanceRecord> firstBatch = repository.claimTasks(
                 "worker-a", Duration.ofSeconds(30), 2, List.of("order-wf"));
@@ -139,7 +139,7 @@ class WorkflowInstanceRepositoryIT
         for (int i = 0; i < totalRows; i++) {
             inserted.add(insertRow(
                     "order-wf",
-                    1,
+                    "1.0.0",
                     i % 2 == 0 ? "PENDING" : "RUNNING",
                     "step-1",
                     null,
@@ -188,7 +188,7 @@ class WorkflowInstanceRepositoryIT
 
     private UUID insertRow(
             String workflowName,
-            int workflowVersion,
+            String workflowVersion,
             String status,
             String currentStep,
             String inputPayload,

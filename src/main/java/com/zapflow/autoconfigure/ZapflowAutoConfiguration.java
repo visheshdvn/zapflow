@@ -2,6 +2,8 @@ package com.zapflow.autoconfigure;
 
 import javax.sql.DataSource;
 
+import com.zapflow.api.WorkflowClient;
+import com.zapflow.internal.client.DefaultWorkflowClient;
 import com.zapflow.internal.execution.JsonPayloadCodec;
 import com.zapflow.internal.interfaces.WorkflowClientRepository;
 import com.zapflow.internal.interfaces.WorkflowWorkerRepository;
@@ -58,5 +60,12 @@ public class ZapflowAutoConfiguration {
         JsonMapper jsonMapper = jsonMapperProvider.getIfAvailable(
                 () -> JsonMapper.builder().findAndAddModules().build());
         return new JsonPayloadCodec(jsonMapper);
+    }
+
+    @Bean
+    @ConditionalOnBean(WorkflowClientRepository.class)
+    @ConditionalOnMissingBean(WorkflowClient.class)
+    public WorkflowClient workflowClient(JsonPayloadCodec jsonPayloadCodec, WorkflowClientRepository workflowClientRepository) {
+        return new DefaultWorkflowClient(jsonPayloadCodec, workflowClientRepository);
     }
 }

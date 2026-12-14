@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS workflow_instances (
     id                  UUID         PRIMARY KEY,
     workflow_name       VARCHAR(255) NOT NULL,
-    workflow_version    INTEGER      NOT NULL DEFAULT 1,
+    workflow_version    VARCHAR(64)  NOT NULL,
     status              VARCHAR(32)  NOT NULL,
     current_step        VARCHAR(255) NOT NULL,
     input_payload       JSONB,

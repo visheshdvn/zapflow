@@ -39,18 +39,38 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 	// client methods
 	//////////////////////////////////////
 	/**
-	 * Inserts a new workflow instance in PENDING state. Participates in any active
+	 * Inserts a new workflow instance in {@code PENDING} state. Participates in any active
 	 * caller {@code @Transactional} boundary (Transactional Outbox).
 	 *
-	 * @param workflowName
-	 * @param entryStep
-	 * @param initialInputJson
+	 * @param workflowName      unique workflow definition name
+	 * @param workflowVersion   workflow definition version string
+	 * @param entryStep         initial step name to execute
+	 * @param sharedContextJson serialized JSON object for {@code shared_context} (may be {@code null})
+	 * @return the generated workflow instance ID
 	 */
 	@Override
-	public UUID insert(String workflowName, String entryStep, String initialInputJson)
+	public UUID insert(String workflowName, String workflowVersion, String entryStep, String sharedContextJson)
 	{
-		return null;
+		requireNonBlank(workflowName, "workflowName");
+		requireNonBlank(workflowVersion, "workflowVersion");
+		requireNonBlank(entryStep, "entryStep");
+
+		UUID id = UUID.randomUUID();
+		String trimmed = sharedContextJson != null ? sharedContextJson.trim() : "";
+		String contextParam = (trimmed.isEmpty() || "null".equals(trimmed)) ? "{}" : trimmed;
+
+		jdbcClient.sql(INSERT_WORKFLOW_SQL)
+				  .param("id", id)
+				  .param("workflowName", workflowName)
+				  .param("workflowVersion", workflowVersion)
+				  .param("currentStep", entryStep)
+				  .param("sharedContext", contextParam, Types.VARCHAR)
+				  .update();
+
+		return id;
 	}
+	
+
 	//////////////////////////////////////
 	// worker methods
 	//////////////////////////////////////
@@ -75,9 +95,7 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 			Collection<String> workflowNames
 	)
 	{
-		if(workerId == null || workerId.isBlank()) {
-			throw new IllegalArgumentException("workerId must not be blank");
-		}
+		requireNonBlank(workerId, "workerId");
 		validateLeaseDuration(leaseDuration);
 		if(batchSize <= 0) {
 			throw new IllegalArgumentException("batchSize must be positive");
@@ -126,14 +144,17 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 						 .list();
 	}
 
+	
 
-
+	/*
+	helper methods
+	 */
 	private static WorkflowInstanceRecord mapRow(ResultSet rs, int rowNum) throws SQLException
 	{
 		return new WorkflowInstanceRecord(
 				rs.getObject("id", UUID.class),
 				rs.getString("workflow_name"),
-				rs.getInt("workflow_version"),
+				rs.getString("workflow_version"),
 				WorkflowStatus.valueOf(rs.getString("status")),
 				rs.getString("current_step"),
 				rs.getString("input_payload"),
@@ -151,6 +172,13 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 				toInstant(rs, "created_at"),
 				toInstant(rs, "updated_at")
 		);
+	}
+
+	private static void requireNonBlank(String value, String fieldName)
+	{
+		if(value == null || value.isBlank()) {
+			throw new IllegalArgumentException(fieldName + " must not be blank");
+		}
 	}
 
 	private static void validateLeaseDuration(Duration leaseDuration)

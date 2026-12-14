@@ -1,0 +1,51 @@
+package com.zapflow.internal.client;
+
+import com.zapflow.api.WorkflowClient;
+import com.zapflow.internal.execution.JsonPayloadCodec;
+import com.zapflow.internal.interfaces.WorkflowClientRepository;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Default {@link WorkflowClient} implementation that validates workflow start requests,
+ * serializes initial {@code shared_context}, and enqueues instances via {@link WorkflowClientRepository}.
+ */
+public class DefaultWorkflowClient implements WorkflowClient
+{
+	// TODO: Resolve workflowVersion and entryStep from WorkflowRegistry and validate workflow registration.
+	private static final String DEFAULT_WORKFLOW_VERSION = "0.0.1";
+	private static final String DEFAULT_ENTRY_STEP = "FIRST_STEP";
+
+	private final JsonPayloadCodec jsonPayloadCodec;
+	private final WorkflowClientRepository workflowClientRepository;
+
+	public DefaultWorkflowClient(
+			JsonPayloadCodec jsonPayloadCodec,
+			WorkflowClientRepository workflowClientRepository
+	)
+	{
+		this.jsonPayloadCodec = Objects.requireNonNull(jsonPayloadCodec, "jsonPayloadCodec must not be null");
+		this.workflowClientRepository = Objects.requireNonNull(
+				workflowClientRepository, "workflowClientRepository must not be null"
+		);
+	}
+
+	@Override
+	public UUID startWorkflow(String workflowName, Map<String, ?> initialContext)
+	{
+		if (workflowName == null || workflowName.isBlank()) {
+			throw new IllegalArgumentException("workflowName must not be null or blank");
+		}
+
+		String sharedContextJson = jsonPayloadCodec.serializeInitialContext(initialContext);
+
+		return workflowClientRepository.insert(
+				workflowName,
+				DEFAULT_WORKFLOW_VERSION,
+				DEFAULT_ENTRY_STEP,
+				sharedContextJson
+		);
+	}
+}

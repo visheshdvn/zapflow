@@ -11,7 +11,7 @@ import com.zapflow.api.WorkflowStatus;
 public record WorkflowInstanceRecord(
         UUID id,
         String workflowName,
-        int workflowVersion,
+        String workflowVersion,
         WorkflowStatus status,
         String currentStep,
         String inputPayload,

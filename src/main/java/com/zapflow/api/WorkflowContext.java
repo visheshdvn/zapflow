@@ -22,7 +22,7 @@ public interface WorkflowContext {
 
 	String workflowName();
 
-	int workflowVersion();
+	String workflowVersion();
 
 	String currentStep();
 

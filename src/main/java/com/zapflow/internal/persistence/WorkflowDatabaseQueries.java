@@ -3,9 +3,33 @@ package com.zapflow.internal.persistence;
 public class WorkflowDatabaseQueries
 {
 	// -------------------------------------------------------------------------
-    // Control Plane Operations (called by DefaultWorkflowClient)
-    // -------------------------------------------------------------------------
+	// Control Plane Operations (called by DefaultWorkflowClient)
+	// -------------------------------------------------------------------------
 
+	protected static final String INSERT_WORKFLOW_SQL = """
+			INSERT INTO workflow_instances (
+			    id,
+			    workflow_name,
+			    workflow_version,
+			    status,
+			    current_step,
+			    shared_context,
+			    scheduled_at,
+			    created_at,
+			    updated_at
+			)
+			VALUES (
+			    :id,
+			    :workflowName,
+			    :workflowVersion,
+			    'PENDING',
+			    :currentStep,
+			    COALESCE(CAST(:sharedContext AS jsonb), '{}'::jsonb),
+			    NOW(),
+			    NOW(),
+			    NOW()
+			)
+			""";
 	
 
 
