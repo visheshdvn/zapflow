@@ -8,6 +8,10 @@ import com.zapflow.internal.execution.JsonPayloadCodec;
 import com.zapflow.internal.interfaces.WorkflowClientRepository;
 import com.zapflow.internal.interfaces.WorkflowWorkerRepository;
 import com.zapflow.internal.persistence.WorkflowInstanceRepository;
+import com.zapflow.internal.registry.WorkflowBeanScanner;
+import com.zapflow.internal.registry.WorkflowDefinitionValidator;
+import com.zapflow.internal.registry.WorkflowRegistry;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -47,6 +51,7 @@ public class ZapflowAutoConfiguration {
         );
     }
 
+    // TODO: Avoid backing off both interfaces when only one of WorkflowClientRepository or WorkflowWorkerRepository is overridden.
     @Bean
     @ConditionalOnBean(JdbcClient.class)
     @ConditionalOnMissingBean({WorkflowClientRepository.class, WorkflowWorkerRepository.class})
@@ -63,9 +68,35 @@ public class ZapflowAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    public WorkflowRegistry workflowRegistry() {
+        return new WorkflowRegistry();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public WorkflowDefinitionValidator workflowDefinitionValidator() {
+        return new WorkflowDefinitionValidator();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public WorkflowBeanScanner workflowBeanScanner(
+            ListableBeanFactory beanFactory,
+            WorkflowDefinitionValidator validator,
+            WorkflowRegistry registry
+    ) {
+        return new WorkflowBeanScanner(beanFactory, validator, registry);
+    }
+
+    @Bean
     @ConditionalOnBean(WorkflowClientRepository.class)
     @ConditionalOnMissingBean(WorkflowClient.class)
-    public WorkflowClient workflowClient(JsonPayloadCodec jsonPayloadCodec, WorkflowClientRepository workflowClientRepository) {
-        return new DefaultWorkflowClient(jsonPayloadCodec, workflowClientRepository);
+    public WorkflowClient workflowClient(
+            JsonPayloadCodec jsonPayloadCodec,
+            WorkflowClientRepository workflowClientRepository,
+            WorkflowRegistry workflowRegistry
+    ) {
+        return new DefaultWorkflowClient(jsonPayloadCodec, workflowClientRepository, workflowRegistry);
     }
 }
