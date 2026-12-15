@@ -6,10 +6,8 @@ import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
+import java.time.ZoneOffset;
+import java.util.*;
 
 import com.zapflow.api.WorkflowStatus;
 import com.zapflow.internal.interfaces.WorkflowClientRepository;
@@ -46,14 +44,17 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 	 * @param workflowVersion   workflow definition version string
 	 * @param entryStep         initial step name to execute
 	 * @param sharedContextJson serialized JSON object for {@code shared_context} (may be {@code null})
+	 * @param scheduledAt       optional {@code scheduled_at} timestamp (may be {@code null} for immediate execution)
 	 * @return the generated workflow instance ID
 	 */
 	@Override
-	public UUID insert(String workflowName, String workflowVersion, String entryStep, String sharedContextJson)
+	public UUID insert(String workflowName, String workflowVersion, String entryStep, String sharedContextJson, Instant scheduledAt)
 	{
 		requireNonBlank(workflowName, "workflowName");
 		requireNonBlank(workflowVersion, "workflowVersion");
 		requireNonBlank(entryStep, "entryStep");
+
+		OffsetDateTime scheduledParam = (scheduledAt != null) ? scheduledAt.atOffset(ZoneOffset.UTC) : null;
 
 		UUID id = UUID.randomUUID();
 		String trimmed = sharedContextJson != null ? sharedContextJson.trim() : "";
@@ -65,11 +66,33 @@ public class WorkflowInstanceRepository implements WorkflowWorkerRepository, Wor
 				  .param("workflowVersion", workflowVersion)
 				  .param("currentStep", entryStep)
 				  .param("sharedContext", contextParam, Types.VARCHAR)
+				  .param("scheduledAt", scheduledParam, Types.TIMESTAMP_WITH_TIMEZONE)
 				  .update();
 
 		return id;
 	}
-	
+
+	@Override
+	public Optional<WorkflowInstanceRecord> findById(UUID id)
+	{
+		Objects.requireNonNull(id, "id must not be null");
+
+		return jdbcClient.sql(FIND_BY_ID_SQL)
+						 .param("id", id)
+						 .query(ROW_MAPPER)
+						 .optional();
+	}
+
+	@Override
+	public boolean cancel(UUID workflowId)
+	{
+		Objects.requireNonNull(workflowId, "workflowId must not be null");
+
+		int updatedRows = jdbcClient.sql(CANCEL_WORKFLOW_SQL)
+									.param("workflowId", workflowId)
+									.update();
+		return updatedRows > 0;
+	}
 
 	//////////////////////////////////////
 	// worker methods

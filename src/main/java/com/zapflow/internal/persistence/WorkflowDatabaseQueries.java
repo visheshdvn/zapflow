@@ -25,17 +25,52 @@ public class WorkflowDatabaseQueries
 			    'PENDING',
 			    :currentStep,
 			    COALESCE(CAST(:sharedContext AS jsonb), '{}'::jsonb),
-			    NOW(),
+			    COALESCE(:scheduledAt, NOW()),
 			    NOW(),
 			    NOW()
 			)
 			""";
-	
+
+	protected static final String FIND_BY_ID_SQL = """
+			SELECT id,
+			       workflow_name,
+			       workflow_version,
+			       status,
+			       current_step,
+			       input_payload,
+			       shared_context,
+			       output_payload,
+			       last_error,
+			       locked_by,
+			       locked_at,
+			       locked_until,
+			       last_heartbeat_at,
+			       fencing_token,
+			       attempt_count,
+			       scheduled_at,
+			       completed_at,
+			       created_at,
+			       updated_at
+			FROM workflow_instances
+			WHERE id = :id
+			""";
+
+	protected static final String CANCEL_WORKFLOW_SQL = """
+			UPDATE workflow_instances
+			SET status        = 'CANCELLED',
+			    locked_by     = NULL,
+			    locked_at     = NULL,
+			    locked_until  = NULL,
+			    fencing_token = fencing_token + 1,
+			    updated_at    = NOW()
+			WHERE id = :workflowId
+			  AND status NOT IN ('COMPLETED', 'FAILED', 'DEAD_LETTER', 'CANCELLED')
+			""";
 
 
 	// -------------------------------------------------------------------------
-    // Worker Plane Operations (called by Poller, Executor, Heartbeat, Recovery)
-    // -------------------------------------------------------------------------
+	// Worker Plane Operations (called by Poller, Executor, Heartbeat, Recovery)
+	// -------------------------------------------------------------------------
 	protected static final String CLAIM_BATCH_SQL = """
 			WITH expired_batch AS MATERIALIZED (
 			    SELECT id
@@ -93,19 +128,19 @@ public class WorkflowDatabaseQueries
 			          w.created_at,
 			          w.updated_at
 			""";
-	
+
 	protected static final String SEND_BATCH_HEARTBEAT_SQL = """
-            UPDATE workflow_instances w
-            SET locked_until      = NOW() + (:leaseMillis * INTERVAL '1 millisecond'),
-                last_heartbeat_at = NOW(),
-                updated_at        = NOW()
-            FROM UNNEST(
-                CAST(:workflowIds AS uuid[]),
-                CAST(:fencingTokens AS bigint[])
-            ) AS req(id, fencing_token)
-            WHERE w.id = req.id
-              AND w.fencing_token = req.fencing_token
-              AND w.status = 'RUNNING'
-            RETURNING w.id, w.fencing_token
-            """;
+			UPDATE workflow_instances w
+			SET locked_until      = NOW() + (:leaseMillis * INTERVAL '1 millisecond'),
+			    last_heartbeat_at = NOW(),
+			    updated_at        = NOW()
+			FROM UNNEST(
+			    CAST(:workflowIds AS uuid[]),
+			    CAST(:fencingTokens AS bigint[])
+			) AS req(id, fencing_token)
+			WHERE w.id = req.id
+			  AND w.fencing_token = req.fencing_token
+			  AND w.status = 'RUNNING'
+			RETURNING w.id, w.fencing_token
+			""";
 }

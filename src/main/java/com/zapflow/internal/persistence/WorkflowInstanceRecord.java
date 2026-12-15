@@ -3,6 +3,7 @@ package com.zapflow.internal.persistence;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.zapflow.api.WorkflowInstance;
 import com.zapflow.api.WorkflowStatus;
 
 /**
@@ -29,4 +30,23 @@ public record WorkflowInstanceRecord(
         Instant createdAt,
         Instant updatedAt
 ) {
+
+	/**
+	 * Projects this internal persistence record to the public {@link WorkflowInstance} view,
+	 * omitting internal leasing and payload storage fields.
+	 */
+	public WorkflowInstance toWorkflowInstance() {
+		return new WorkflowInstance(
+				id,
+				workflowName,
+				workflowVersion,
+				status,
+				currentStep,
+				attemptCount,
+				lastError,
+				createdAt,
+				updatedAt,
+				completedAt
+		);
+	}
 }

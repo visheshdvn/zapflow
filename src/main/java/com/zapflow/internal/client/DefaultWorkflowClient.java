@@ -1,11 +1,15 @@
 package com.zapflow.internal.client;
 
 import com.zapflow.api.WorkflowClient;
+import com.zapflow.api.WorkflowInstance;
 import com.zapflow.internal.execution.JsonPayloadCodec;
 import com.zapflow.internal.interfaces.WorkflowClientRepository;
+import com.zapflow.internal.persistence.WorkflowInstanceRecord;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -35,11 +39,7 @@ public class DefaultWorkflowClient implements WorkflowClient
 	@Override
 	public UUID startWorkflow(String workflowName, Map<String, ?> initialContext)
 	{
-		if (workflowName == null || workflowName.isBlank()) {
-			throw new IllegalArgumentException("workflowName must not be null or blank");
-		}
-
-		String sharedContextJson = jsonPayloadCodec.serializeInitialContext(initialContext);
+		String sharedContextJson = prepareAndSerialize(workflowName, initialContext);
 
 		return workflowClientRepository.insert(
 				workflowName,
@@ -47,5 +47,49 @@ public class DefaultWorkflowClient implements WorkflowClient
 				DEFAULT_ENTRY_STEP,
 				sharedContextJson
 		);
+	}
+
+	@Override
+	public UUID startWorkflow(String workflowName, Map<String, ?> initialContext, Instant scheduledAt)
+	{
+		String sharedContextJson = prepareAndSerialize(workflowName, initialContext);
+
+		return workflowClientRepository.insert(
+				workflowName,
+				DEFAULT_WORKFLOW_VERSION,
+				DEFAULT_ENTRY_STEP,
+				sharedContextJson,
+				scheduledAt
+		);
+	}
+
+	private String prepareAndSerialize(String workflowName, Map<String, ?> initialContext)
+	{
+		if (workflowName == null || workflowName.isBlank()) {
+			throw new IllegalArgumentException("workflowName must not be null or blank");
+		}
+		return jsonPayloadCodec.serializeInitialContext(initialContext);
+	}
+
+	@Override
+	public Optional<WorkflowInstance> findById(UUID workflowId)
+	{
+		requireNonNullWorkflowId(workflowId);
+		return workflowClientRepository.findById(workflowId)
+									   .map(WorkflowInstanceRecord::toWorkflowInstance);
+	}
+
+	@Override
+	public boolean cancelWorkflow(UUID workflowId)
+	{
+		requireNonNullWorkflowId(workflowId);
+		return workflowClientRepository.cancel(workflowId);
+	}
+
+	private static void requireNonNullWorkflowId(UUID workflowId)
+	{
+		if (workflowId == null) {
+			throw new IllegalArgumentException("workflowId must not be null");
+		}
 	}
 }
